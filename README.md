@@ -1,4 +1,4 @@
-# GastroFlow
+# SumaqTech
 
 Aplicacion web para operacion de restaurante (POS ligero): menu e inventario, vista de meseros, KDS de cocina, panel de control y menus QR.
 
