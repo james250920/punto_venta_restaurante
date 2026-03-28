@@ -4,7 +4,7 @@ import MenuInventoryView from '@/components/MenuInventoryView';
 import DashboardView from '@/components/DashboardView';
 import ChefKDSView from '@/components/ChefKDSView';
 import WaiterView from '@/components/WaiterView';
-import QRMenusView from '@/components/QRMenusView';
+import QRMenusView from '../components/QRMenusView';
 import { initialMenuItems } from '@/data/menuItems';
 
 export default function Home() {
@@ -20,7 +20,7 @@ export default function Home() {
       case 'kds':
         return <ChefKDSView />;
       case 'server':
-        return <WaiterView />;
+        return <WaiterView menuItems={menuItems} />;
       case 'qr':
         return <QRMenusView menuItems={menuItems} />;
       case 'reports':

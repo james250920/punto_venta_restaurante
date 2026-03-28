@@ -13,8 +13,8 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
     { id: 'dashboard', label: 'Panel', icon: LayoutDashboard },
     { id: 'menu', label: 'Menu e Inventario', icon: UtensilsCrossed },
     { id: 'kds', label: 'KDS Cocina', icon: ChefHat },
-    { id: 'server', label: 'Vista de Meseros', icon: Users },
-    { id: 'qr', label: 'Menus QR', icon: QrCode },
+    { id: 'server', label: 'Mesero Operativo', icon: Users },
+    { id: 'qr', label: 'Admin Mesas y QR', icon: QrCode },
     { id: 'reports', label: 'Reportes', icon: BarChart3 },
   ];
 

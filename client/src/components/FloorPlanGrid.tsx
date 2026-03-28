@@ -21,13 +21,15 @@ interface Table {
 interface FloorPlanGridProps {
   tables: Table[];
   onTableClick: (table: Table) => void;
-  onTablesReorder: (reorderedTables: Table[]) => void;
+  onTablesReorder?: (reorderedTables: Table[]) => void;
+  draggable?: boolean;
 }
 
 export default function FloorPlanGrid({
   tables,
   onTableClick,
   onTablesReorder,
+  draggable = true,
 }: FloorPlanGridProps) {
   const [draggedTableId, setDraggedTableId] = useState<string | null>(null);
   const [draggedOverTableId, setDraggedOverTableId] = useState<string | null>(null);
@@ -52,6 +54,10 @@ export default function FloorPlanGrid({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>, targetTableId: string) => {
+    if (!draggable || !onTablesReorder) {
+      return;
+    }
+
     e.preventDefault();
     
     if (!draggedTableId || draggedTableId === targetTableId) {
@@ -95,17 +101,18 @@ export default function FloorPlanGrid({
   return (
     <div
       className="grid grid-cols-4 gap-6 auto-rows-max p-8 bg-white rounded-lg border border-border shadow-sm-soft"
-      onDragOver={handleDragOver}
+      onDragOver={draggable ? handleDragOver : undefined}
     >
       {tables.map((table, idx) => (
         <div
           key={table.id}
           onDragOver={(e) => {
+            if (!draggable) return;
             e.preventDefault();
             setDraggedOverTableId(table.id);
           }}
-          onDragLeave={() => setDraggedOverTableId(null)}
-          onDrop={(e) => handleDrop(e, table.id)}
+          onDragLeave={draggable ? () => setDraggedOverTableId(null) : undefined}
+          onDrop={draggable ? (e) => handleDrop(e, table.id) : undefined}
           className="animate-slideInUp"
           style={{ animationDelay: `${idx * 30}ms` }}
         >
@@ -117,7 +124,8 @@ export default function FloorPlanGrid({
             onClick={() => onTableClick(table)}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            isDragging={draggedTableId === table.id}
+            isDragging={draggable && draggedTableId === table.id}
+            canDrag={draggable}
           />
         </div>
       ))}

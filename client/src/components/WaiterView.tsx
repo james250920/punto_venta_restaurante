@@ -1,8 +1,13 @@
-import { Plus, Filter, Eye, EyeOff, RotateCcw, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useState } from 'react';
 import TableDetailsModal from './TableDetailsModal';
 import FloorPlanGrid from './FloorPlanGrid';
 import { TableStatusType } from './TableStatus';
+import { MenuItem } from '@/types/menu';
+
+interface WaiterViewProps {
+  menuItems: MenuItem[];
+}
 
 interface Table {
   id: string;
@@ -18,6 +23,13 @@ interface Table {
     status: 'pending' | 'preparing' | 'ready';
   }>;
   gridPosition?: { row: number; col: number };
+}
+
+interface DraftOrderItem {
+  itemId: string;
+  name: string;
+  quantity: number;
+  price: number;
 }
 
 const mockTables: Table[] = [
@@ -107,61 +119,57 @@ const mockTables: Table[] = [
   },
 ];
 
-export default function WaiterView() {
+export default function WaiterView({ menuItems }: WaiterViewProps) {
   const [tables, setTables] = useState(mockTables);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [filterStatus, setFilterStatus] = useState<TableStatusType | 'all'>('all');
-  const [showLegend, setShowLegend] = useState(true);
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
-
-  const filteredTables = filterStatus === 'all' 
-    ? tables 
-    : tables.filter(t => t.status === filterStatus);
 
   const handleTableClick = (table: Table) => {
     setSelectedTable(table);
     setShowModal(true);
   };
 
-  const handleStatusChange = (newStatus: TableStatusType) => {
-    if (selectedTable) {
-      const updatedTables = tables.map(t =>
-        t.id === selectedTable.id ? { ...t, status: newStatus } : t
-      );
-      setTables(updatedTables);
-      const updatedTable = updatedTables.find(t => t.id === selectedTable.id);
-      if (updatedTable) {
-        setSelectedTable(updatedTable);
-      }
+  const handleConfirmOrder = (items: DraftOrderItem[]) => {
+    if (!selectedTable || items.length === 0) {
+      return;
     }
-  };
 
-  const handleTablesReorder = (reorderedTables: Table[]) => {
-    setTables(reorderedTables);
-    setNotificationMessage('Plano de mesas actualizado correctamente');
+    const now = new Date();
+    const orderedTime = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+    const newOrders = items.map((item, index) => ({
+      id: `${selectedTable.id}-${Date.now()}-${index}`,
+      name: item.name,
+      quantity: item.quantity,
+      price: item.price,
+      status: 'pending' as const,
+    }));
+
+    const updatedTables = tables.map((table) => {
+      if (table.id !== selectedTable.id) {
+        return table;
+      }
+
+      return {
+        ...table,
+        status: 'preparing' as TableStatusType,
+        orderedTime,
+        orders: [...table.orders, ...newOrders],
+      };
+    });
+
+    setTables(updatedTables);
+
+    const updatedSelectedTable = updatedTables.find((table) => table.id === selectedTable.id) ?? null;
+    setSelectedTable(updatedSelectedTable);
+    setShowModal(false);
+
+    setNotificationMessage(`Pedido enviado a cocina para Mesa ${selectedTable.number}`);
     setShowNotification(true);
-    setTimeout(() => setShowNotification(false), 3000);
+    setTimeout(() => setShowNotification(false), 2500);
   };
-
-  const handleResetLayout = () => {
-    setTables(mockTables);
-    setNotificationMessage('Plano de mesas restaurado al diseno inicial');
-    setShowNotification(true);
-    setTimeout(() => setShowNotification(false), 3000);
-  };
-
-  const getStatusStats = () => {
-    return {
-      occupied: tables.filter(t => t.status === 'occupied').length,
-      free: tables.filter(t => t.status === 'free').length,
-      requesting: tables.filter(t => t.status === 'requesting').length,
-      preparing: tables.filter(t => t.status === 'preparing').length,
-    };
-  };
-
-  const stats = getStatusStats();
 
   return (
     <div className="flex-1 ml-60 h-screen flex flex-col bg-background">
@@ -173,68 +181,32 @@ export default function WaiterView() {
               <Users size={24} className="text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Vista de Meseros</h1>
-              <p className="text-muted-foreground mt-1">Gestiona mesas y atencion al cliente • Arrastra mesas para reorganizar</p>
+              <h1 className="text-3xl font-bold text-foreground">Vista Operativa de Mesero</h1>
+              <p className="text-muted-foreground mt-1">Toma pedidos, da seguimiento y entrega por mesa.</p>
             </div>
           </div>
-          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center gap-2 shadow-sm-soft">
-            <Plus size={18} />
-            Agregar Mesa
-          </button>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-4 gap-4 mb-6">
-          <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-            <p className="text-xs font-semibold text-green-700 mb-1">Mesas Libres</p>
-            <p className="text-2xl font-bold text-green-900">{stats.free}</p>
-          </div>
-          <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <p className="text-xs font-semibold text-blue-700 mb-1">Ocupadas</p>
-            <p className="text-2xl font-bold text-blue-900">{stats.occupied}</p>
-          </div>
-          <div className="p-3 bg-orange-50 rounded-lg border border-orange-200">
-            <p className="text-xs font-semibold text-orange-700 mb-1">Solicitando</p>
-            <p className="text-2xl font-bold text-orange-900">{stats.requesting}</p>
-          </div>
-          <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
-            <p className="text-xs font-semibold text-purple-700 mb-1">En Preparacion</p>
-            <p className="text-2xl font-bold text-purple-900">{stats.preparing}</p>
+          <div className="px-4 py-2 rounded-lg border border-primary/30 bg-primary/10 text-sm font-semibold text-primary">
+            Alta de mesas disponible en Administrador de Mesas y QR
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Filter size={18} className="text-muted-foreground" />
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as TableStatusType | 'all')}
-              className="px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-input text-sm"
-            >
-              <option value="all">Todas las Mesas</option>
-              <option value="free">Libre</option>
-              <option value="occupied">Ocupada</option>
-              <option value="requesting">Solicitando</option>
-              <option value="preparing">En Preparacion</option>
-            </select>
+        {/* Resumen */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="p-3 bg-secondary rounded-lg border border-border">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Total Mesas</p>
+            <p className="text-2xl font-bold text-foreground">{tables.length}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleResetLayout}
-              className="px-3 py-2 border border-border rounded-lg hover:bg-secondary transition-colors duration-200 text-sm font-medium flex items-center gap-2"
-              title="Restaurar diseno inicial"
-            >
-              <RotateCcw size={16} />
-              Restaurar Plano
-            </button>
-            <button
-              onClick={() => setShowLegend(!showLegend)}
-              className="px-3 py-2 border border-border rounded-lg hover:bg-secondary transition-colors duration-200 text-sm font-medium flex items-center gap-2"
-            >
-              {showLegend ? <EyeOff size={16} /> : <Eye size={16} />}
-              {showLegend ? 'Ocultar' : 'Mostrar'} Leyenda
-            </button>
+          <div className="p-3 bg-secondary rounded-lg border border-border">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Con pedidos</p>
+            <p className="text-2xl font-bold text-foreground">{tables.filter((t) => t.orders.length > 0).length}</p>
+          </div>
+          <div className="p-3 bg-secondary rounded-lg border border-border">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Items pendientes</p>
+            <p className="text-2xl font-bold text-foreground">{tables.reduce((sum, t) => sum + t.orders.filter((o) => o.status === 'pending').length, 0)}</p>
+          </div>
+          <div className="p-3 bg-secondary rounded-lg border border-border">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Items listos</p>
+            <p className="text-2xl font-bold text-foreground">{tables.reduce((sum, t) => sum + t.orders.filter((o) => o.status === 'ready').length, 0)}</p>
           </div>
         </div>
       </div>
@@ -250,62 +222,58 @@ export default function WaiterView() {
             </div>
           )}
 
-          {/* Legend */}
-          {showLegend && (
-            <div className="bg-white rounded-lg border border-border p-4 shadow-sm-soft animate-slideInUp">
-              <h3 className="font-semibold text-foreground mb-3">Leyenda de Estados de Mesa</h3>
-              <div className="grid grid-cols-4 gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 bg-green-100 border-2 border-green-300 rounded"></div>
-                  <span className="text-sm text-foreground">Libre</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 bg-blue-100 border-2 border-blue-300 rounded"></div>
-                  <span className="text-sm text-foreground">Ocupada</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 bg-orange-100 border-2 border-orange-400 rounded animate-pulse"></div>
-                  <span className="text-sm text-foreground">Solicitando</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 bg-purple-100 border-2 border-purple-300 rounded"></div>
-                  <span className="text-sm text-foreground">En Preparacion</span>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground mt-3">Tip: Arrastra y suelta mesas para reorganizar el plano</p>
-            </div>
-          )}
-
           {/* Floor Plan */}
           <div>
             <h2 className="text-lg font-bold text-foreground mb-4">Plano de Mesas</h2>
             <FloorPlanGrid
-              tables={filteredTables}
+              tables={tables}
               onTableClick={handleTableClick}
-              onTablesReorder={handleTablesReorder}
+              draggable={false}
             />
 
-            {filteredTables.length === 0 && (
+            {tables.length === 0 && (
               <div className="text-center py-12 bg-white rounded-lg border border-border">
-                <p className="text-muted-foreground">No hay mesas con este estado</p>
+                <p className="text-muted-foreground">No hay mesas registradas</p>
               </div>
             )}
           </div>
 
           {/* Quick Actions */}
           <div className="bg-white rounded-lg border border-border p-6 shadow-sm-soft animate-slideInUp">
-            <h2 className="text-lg font-bold text-foreground mb-4">Acciones Rapidas</h2>
-            <div className="grid grid-cols-3 gap-4">
-              <button className="px-4 py-3 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border">
-                Limpiar Todas las Mesas
-              </button>
-              <button className="px-4 py-3 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border">
-                Imprimir Cuenta
-              </button>
-              <button className="px-4 py-3 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border">
-                Solicitar Apoyo
-              </button>
-            </div>
+            <h2 className="text-lg font-bold text-foreground mb-4">Pedidos Listos para Entregar</h2>
+
+            {tables.some((table) => table.orders.some((order) => order.status === 'ready')) ? (
+              <div className="space-y-3">
+                {tables
+                  .filter((table) => table.orders.some((order) => order.status === 'ready'))
+                  .map((table) => {
+                    const readyOrders = table.orders.filter((order) => order.status === 'ready');
+
+                    return (
+                      <div key={table.id} className="rounded-lg border border-border bg-secondary/50 p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="font-semibold text-foreground">Mesa {table.number}</h3>
+                          <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700">
+                            {readyOrders.length} listo(s)
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {readyOrders.map((order) => (
+                            <div key={order.id} className="flex items-center justify-between text-sm">
+                              <span className="text-foreground">{order.quantity}x {order.name}</span>
+                              <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
+                Aun no hay pedidos listos desde cocina.
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -314,12 +282,12 @@ export default function WaiterView() {
       {showModal && selectedTable && (
         <TableDetailsModal
           tableNumber={selectedTable.number}
-          status={selectedTable.status}
           guests={selectedTable.guests}
           orderedTime={selectedTable.orderedTime}
           orders={selectedTable.orders}
+          menuItems={menuItems}
           onClose={() => setShowModal(false)}
-          onStatusChange={handleStatusChange}
+          onConfirmOrder={handleConfirmOrder}
         />
       )}
     </div>

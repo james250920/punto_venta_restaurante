@@ -1,15 +1,28 @@
 import { X, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MenuItem } from '@/types/menu';
+import { MenuPricingConfig } from './MenuInventoryView';
 
 interface EditItemModalProps {
   item: MenuItem;
+  menuPricing: MenuPricingConfig;
   onSave: (item: MenuItem) => void;
   onClose: () => void;
 }
 
-export default function EditItemModal({ item, onSave, onClose }: EditItemModalProps) {
+export default function EditItemModal({ item, menuPricing, onSave, onClose }: EditItemModalProps) {
   const [formData, setFormData] = useState(item);
+
+  useEffect(() => {
+    if (formData.category === 'Appetizer') {
+      setFormData((prev) => ({ ...prev, price: menuPricing.entradaSolo }));
+      return;
+    }
+
+    if (formData.category === 'Main') {
+      setFormData((prev) => ({ ...prev, price: menuPricing.fondoSolo }));
+    }
+  }, [formData.category, menuPricing.entradaSolo, menuPricing.fondoSolo]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,8 +76,12 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
                 value={formData.price}
                 onChange={handleChange}
                 step="0.01"
+                disabled={formData.category === 'Appetizer' || formData.category === 'Main'}
                 className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-input transition-all duration-200"
               />
+              {(formData.category === 'Appetizer' || formData.category === 'Main') && (
+                <p className="text-xs text-muted-foreground mt-1">Precio fijo por configuracion de menu.</p>
+              )}
             </div>
           </div>
 
@@ -149,6 +166,13 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
             >
               {formData.inStock ? '✓ En Stock' : '✗ Sin Stock'}
             </button>
+          </div>
+
+          <div className="rounded-lg border border-border bg-secondary/40 p-4 text-sm text-foreground">
+            <p className="font-semibold mb-1">Regla actual de precios fijos</p>
+            <p>Menu completo (Entrada + Fondo): S/. {menuPricing.menuCompleto.toFixed(2)}</p>
+            <p>Entrada solo: S/. {menuPricing.entradaSolo.toFixed(2)}</p>
+            <p>Fondo solo: S/. {menuPricing.fondoSolo.toFixed(2)}</p>
           </div>
 
           {/* Buttons */}

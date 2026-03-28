@@ -4,8 +4,14 @@ import { useRoute } from 'wouter';
 import { initialMenuItems } from '@/data/menuItems';
 import { MenuItem } from '@/types/menu';
 
-type PublicFilter = 'all' | 'food' | 'drink' | 'tracking';
+type PublicFilter = 'all' | 'food' | 'drink' | 'carta' | 'tracking';
 type OrderStatus = 'received' | 'preparing' | 'ready' | 'delivered';
+
+interface MenuPricingConfig {
+  menuCompleto: number;
+  entradaSolo: number;
+  fondoSolo: number;
+}
 
 interface PublicOrderItem {
   itemId: string;
@@ -22,6 +28,13 @@ interface PublicOrder {
 }
 
 const STORAGE_KEY = 'gastroflow-public-orders';
+const MENU_PRICING_KEY = 'gastroflow-menu-pricing';
+
+const defaultMenuPricing: MenuPricingConfig = {
+  menuCompleto: 12,
+  entradaSolo: 5,
+  fondoSolo: 9,
+};
 
 const categoryOrder = {
   Appetizer: 1,
@@ -80,6 +93,7 @@ export default function PublicQrMenu() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [lastCreatedOrder, setLastCreatedOrder] = useState<PublicOrder | null>(null);
   const [tick, setTick] = useState(0);
+  const [menuPricing, setMenuPricing] = useState<MenuPricingConfig>(defaultMenuPricing);
 
   useEffect(() => {
     const rawOrders = localStorage.getItem(STORAGE_KEY);
@@ -100,6 +114,24 @@ export default function PublicQrMenu() {
   }, [orders]);
 
   useEffect(() => {
+    const rawPricing = localStorage.getItem(MENU_PRICING_KEY);
+    if (!rawPricing) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawPricing) as MenuPricingConfig;
+      setMenuPricing({
+        menuCompleto: Number(parsed.menuCompleto) || defaultMenuPricing.menuCompleto,
+        entradaSolo: Number(parsed.entradaSolo) || defaultMenuPricing.entradaSolo,
+        fondoSolo: Number(parsed.fondoSolo) || defaultMenuPricing.fondoSolo,
+      });
+    } catch {
+      setMenuPricing(defaultMenuPricing);
+    }
+  }, []);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       setTick((value) => value + 1);
     }, 5000);
@@ -113,10 +145,143 @@ export default function PublicQrMenu() {
       .sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category]);
   }, []);
 
+  const cartaMenu = useMemo(() => {
+    return initialMenuItems
+      .filter((item) => item.showInCarta)
+      .sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category]);
+  }, []);
+
+  const activeSourceMenu = useMemo(() => {
+    return activeFilter === 'carta' ? cartaMenu : menuOfTheDay;
+  }, [activeFilter, cartaMenu, menuOfTheDay]);
+
+  const computeNonCartaSubtotal = (entries: Array<{ item: MenuItem; quantity: number }>) => {
+    const appetizerQty = entries
+      .filter((entry) => entry.item.category === 'Appetizer')
+      .reduce((sum, entry) => sum + entry.quantity, 0);
+
+    const mainQty = entries
+      .filter((entry) => entry.item.category === 'Main')
+      .reduce((sum, entry) => sum + entry.quantity, 0);
+
+    const comboQty = Math.min(appetizerQty, mainQty);
+    const remainingAppetizer = appetizerQty - comboQty;
+    const remainingMain = mainQty - comboQty;
+
+    const othersTotal = entries
+      .filter((entry) => entry.item.category !== 'Appetizer' && entry.item.category !== 'Main')
+      .reduce((sum, entry) => sum + menuPricing.menuCompleto * entry.quantity, 0);
+
+    return (
+      comboQty * menuPricing.menuCompleto +
+      remainingAppetizer * menuPricing.entradaSolo +
+      remainingMain * menuPricing.fondoSolo +
+      othersTotal
+    );
+  };
+
+  const buildOrderItemsWithPricingRule = (entries: Array<{ item: MenuItem; quantity: number }>): PublicOrderItem[] => {
+    if (activeFilter === 'carta') {
+      return entries.map((entry) => ({
+        itemId: entry.item.id,
+        name: entry.item.name,
+        quantity: entry.quantity,
+        unitPrice: entry.item.price,
+      }));
+    }
+
+    const appetizerEntries = entries
+      .filter((entry) => entry.item.category === 'Appetizer')
+      .map((entry) => ({ ...entry }));
+
+    const mainEntries = entries
+      .filter((entry) => entry.item.category === 'Main')
+      .map((entry) => ({ ...entry }));
+
+    const otherEntries = entries.filter(
+      (entry) => entry.item.category !== 'Appetizer' && entry.item.category !== 'Main'
+    );
+
+    const totalAppetizer = appetizerEntries.reduce((sum, entry) => sum + entry.quantity, 0);
+    const totalMain = mainEntries.reduce((sum, entry) => sum + entry.quantity, 0);
+    const comboQty = Math.min(totalAppetizer, totalMain);
+
+    const result: PublicOrderItem[] = [];
+
+    if (comboQty > 0) {
+      result.push({
+        itemId: `combo-${Date.now()}`,
+        name: 'Menu (Entrada + Fondo)',
+        quantity: comboQty,
+        unitPrice: menuPricing.menuCompleto,
+      });
+    }
+
+    let combosLeftForAppetizer = comboQty;
+    appetizerEntries.forEach((entry) => {
+      const usedInCombo = Math.min(entry.quantity, combosLeftForAppetizer);
+      const remaining = entry.quantity - usedInCombo;
+      combosLeftForAppetizer -= usedInCombo;
+
+      if (remaining > 0) {
+        result.push({
+          itemId: entry.item.id,
+          name: entry.item.name,
+          quantity: remaining,
+          unitPrice: menuPricing.entradaSolo,
+        });
+      }
+    });
+
+    let combosLeftForMain = comboQty;
+    mainEntries.forEach((entry) => {
+      const usedInCombo = Math.min(entry.quantity, combosLeftForMain);
+      const remaining = entry.quantity - usedInCombo;
+      combosLeftForMain -= usedInCombo;
+
+      if (remaining > 0) {
+        result.push({
+          itemId: entry.item.id,
+          name: entry.item.name,
+          quantity: remaining,
+          unitPrice: menuPricing.fondoSolo,
+        });
+      }
+    });
+
+    otherEntries.forEach((entry) => {
+      result.push({
+        itemId: entry.item.id,
+        name: entry.item.name,
+        quantity: entry.quantity,
+        unitPrice: menuPricing.menuCompleto,
+      });
+    });
+
+    return result;
+  };
+
+  const getPublicUnitPrice = (item: MenuItem) => {
+    if (activeFilter === 'carta') {
+      return item.price;
+    }
+
+    if (item.category === 'Appetizer') {
+      return menuPricing.entradaSolo;
+    }
+
+    if (item.category === 'Main') {
+      return menuPricing.fondoSolo;
+    }
+
+    return menuPricing.menuCompleto;
+  };
+
   const filteredMenu = useMemo(() => {
-    return menuOfTheDay.filter((item) => {
+    return activeSourceMenu.filter((item) => {
       const byType =
         activeFilter === 'all' ||
+        activeFilter === 'carta' ||
         (activeFilter === 'food' && isFood(item)) ||
         (activeFilter === 'drink' && item.category === 'Drink');
       const bySearch =
@@ -125,20 +290,20 @@ export default function PublicQrMenu() {
 
       return byType && bySearch;
     });
-  }, [activeFilter, menuOfTheDay, searchTerm]);
+  }, [activeFilter, activeSourceMenu, searchTerm]);
 
   const selectedItems = useMemo(() => {
-    const selected = menuOfTheDay
+    const selected = activeSourceMenu
       .map((item) => ({ item, quantity: selectedQuantities[item.id] || 0 }))
       .filter((entry) => entry.quantity > 0);
 
     return selected;
-  }, [menuOfTheDay, selectedQuantities]);
+  }, [activeSourceMenu, selectedQuantities]);
 
-  const orderSubtotal = selectedItems.reduce(
-    (sum, entry) => sum + entry.item.price * entry.quantity,
-    0
-  );
+  const orderSubtotal =
+    activeFilter === 'carta'
+      ? selectedItems.reduce((sum, entry) => sum + entry.item.price * entry.quantity, 0)
+      : computeNonCartaSubtotal(selectedItems);
 
   const trackedOrder = useMemo(() => {
     if (!trackingCodeInput.trim()) {
@@ -148,7 +313,7 @@ export default function PublicQrMenu() {
     return orders.find((order) => order.code === trackingCodeInput.trim().toUpperCase()) || null;
   }, [orders, trackingCodeInput, tick]);
 
-  const inStockCount = menuOfTheDay.filter((item) => item.inStock).length;
+  const inStockCount = activeSourceMenu.filter((item) => item.inStock).length;
 
   if (showConfirmation && lastCreatedOrder) {
     const totalPrice = lastCreatedOrder.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -298,6 +463,16 @@ export default function PublicQrMenu() {
               <Wine size={14} className="md:w-4 md:h-4" /> Bebida
             </button>
             <button
+              onClick={() => setActiveFilter('carta')}
+              className={`px-2 md:px-4 py-1 md:py-2 rounded-lg text-xs md:text-sm font-medium border transition-all whitespace-nowrap ${
+                activeFilter === 'carta'
+                  ? 'bg-foreground text-white border-foreground'
+                  : 'bg-white text-foreground border-gray-300 hover:border-gray-400'
+              }`}
+            >
+              Carta
+            </button>
+            <button
               onClick={() => setActiveFilter('tracking')}
               className={`px-2 md:px-4 py-1 md:py-2 rounded-lg text-xs md:text-sm font-medium border flex items-center gap-0.5 transition-all whitespace-nowrap ${
                 activeFilter === 'tracking'
@@ -350,7 +525,11 @@ export default function PublicQrMenu() {
                                     <h3 className="font-bold text-foreground text-xs md:text-base line-clamp-2">{item.name}</h3>
                                     <p className="text-[8px] md:text-xs text-gray-500">{categoryLabel[item.category]}</p>
                                   </div>
-                                  <p className="font-bold text-orange-500 text-xs md:text-base flex-shrink-0">S/. {item.price.toFixed(2)}</p>
+                                  <p className="font-bold text-orange-500 text-xs md:text-base flex-shrink-0">
+                                    {activeFilter === 'carta'
+                                      ? `S/. ${item.price.toFixed(2)}`
+                                      : `S/. ${getPublicUnitPrice(item).toFixed(2)}`}
+                                  </p>
                                 </div>
 
                                 <div className="mb-2 md:mb-3">
@@ -422,7 +601,7 @@ export default function PublicQrMenu() {
                     {selectedItems.map((entry) => (
                       <div key={entry.item.id} className="flex items-center justify-between text-xs md:text-sm">
                         <span className="text-foreground">{entry.quantity}x {entry.item.name}</span>
-                        <span className="font-medium text-foreground">S/. {(entry.item.price * entry.quantity).toFixed(2)}</span>
+                        <span className="font-medium text-foreground">S/. {(getPublicUnitPrice(entry.item) * entry.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -434,12 +613,7 @@ export default function PublicQrMenu() {
 
                   <button
                     onClick={() => {
-                      const orderItems: PublicOrderItem[] = selectedItems.map((entry) => ({
-                        itemId: entry.item.id,
-                        name: entry.item.name,
-                        quantity: entry.quantity,
-                        unitPrice: entry.item.price,
-                      }));
+                      const orderItems: PublicOrderItem[] = buildOrderItemsWithPricingRule(selectedItems);
 
                       const code = generateOrderCode();
                       const newOrder: PublicOrder = {

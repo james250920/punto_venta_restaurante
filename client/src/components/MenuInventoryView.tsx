@@ -1,6 +1,7 @@
-import { Search, Plus, Edit2, Trash2, Clock, UtensilsCrossed, Wine, QrCode, BookOpen } from 'lucide-react';
-import { useState } from 'react';
+import { Search, Plus, Edit2, Trash2, Clock, Wine, QrCode, BookOpen } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import EditItemModal from './EditItemModal';
+import AddItemModal from './AddItemModal';
 import { MenuItem } from '@/types/menu';
 
 interface MenuInventoryViewProps {
@@ -10,12 +11,45 @@ interface MenuInventoryViewProps {
 
 type MenuViewTab = 'catalogo' | 'carta' | 'qr';
 
+export interface MenuPricingConfig {
+  menuCompleto: number;
+  entradaSolo: number;
+  fondoSolo: number;
+}
+
+const MENU_PRICING_KEY = 'gastroflow-menu-pricing';
+
+const defaultMenuPricing: MenuPricingConfig = {
+  menuCompleto: 12,
+  entradaSolo: 5,
+  fondoSolo: 9,
+};
+
 export default function MenuInventoryView({ menuItems, onMenuItemsChange }: MenuInventoryViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'food' | 'drinks'>('all');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [showPricingPanel, setShowPricingPanel] = useState(false);
+  const [menuPricing, setMenuPricing] = useState<MenuPricingConfig>(defaultMenuPricing);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'Appetizer' | 'Main' | 'Drink' | 'carta'>('all');
   const [activeMenuTab, setActiveMenuTab] = useState<MenuViewTab>('catalogo');
+
+  useEffect(() => {
+    const raw = localStorage.getItem(MENU_PRICING_KEY);
+    if (!raw) return;
+
+    try {
+      const parsed = JSON.parse(raw) as MenuPricingConfig;
+      setMenuPricing({
+        menuCompleto: Number(parsed.menuCompleto) || defaultMenuPricing.menuCompleto,
+        entradaSolo: Number(parsed.entradaSolo) || defaultMenuPricing.entradaSolo,
+        fondoSolo: Number(parsed.fondoSolo) || defaultMenuPricing.fondoSolo,
+      });
+    } catch {
+      setMenuPricing(defaultMenuPricing);
+    }
+  }, []);
 
   const filteredItems = menuItems.filter((item) => {
     const matchesSearch =
@@ -24,8 +58,10 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
 
     const matchesCategory =
       categoryFilter === 'all' ||
-      (categoryFilter === 'food' && ['Appetizer', 'Main', 'Dessert'].includes(item.category)) ||
-      (categoryFilter === 'drinks' && item.category === 'Drink');
+      (categoryFilter === 'Appetizer' && item.category === 'Appetizer') ||
+      (categoryFilter === 'Main' && item.category === 'Main') ||
+      (categoryFilter === 'Drink' && item.category === 'Drink') ||
+      (categoryFilter === 'carta' && item.showInCarta);
 
     return matchesSearch && matchesCategory;
   });
@@ -48,6 +84,23 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
 
   const handleItemUpdate = (id: string, changes: Partial<MenuItem>) => {
     onMenuItemsChange(menuItems.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+  };
+
+  const handlePricingSave = () => {
+    const normalized = {
+      menuCompleto: Math.max(0, menuPricing.menuCompleto),
+      entradaSolo: Math.max(0, menuPricing.entradaSolo),
+      fondoSolo: Math.max(0, menuPricing.fondoSolo),
+    };
+    setMenuPricing(normalized);
+    localStorage.setItem(MENU_PRICING_KEY, JSON.stringify(normalized));
+    setShowPricingPanel(false);
+  };
+
+  const handleCreateItem = (newItem: Omit<MenuItem, 'id'>) => {
+    const nextId = (Math.max(...menuItems.map((item) => Number(item.id) || 0), 0) + 1).toString();
+    onMenuItemsChange([...menuItems, { id: nextId, ...newItem }]);
+    setIsAddModalOpen(false);
   };
 
   const getCategoryColor = (category: string) => {
@@ -83,15 +136,70 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
             <p className="text-muted-foreground mt-1">Catalogo maestro, carta y publicacion QR</p>
           </div>
           <div className="flex gap-3">
-            <button className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border">
+            <button
+              onClick={() => setShowPricingPanel((prev) => !prev)}
+              className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border"
+            >
               Gestionar Menu de Hoy
             </button>
-            <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center gap-2 shadow-sm-soft">
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center gap-2 shadow-sm-soft"
+            >
               <Plus size={18} />
               Agregar Plato
             </button>
           </div>
         </div>
+
+        {showPricingPanel && (
+          <div className="mt-4 rounded-lg border border-border bg-secondary/40 p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3">Precios fijos del Menu</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="text-xs text-foreground">
+                Menu (Entrada + Fondo)
+                <input
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={menuPricing.menuCompleto}
+                  onChange={(e) => setMenuPricing((prev) => ({ ...prev, menuCompleto: Number(e.target.value) }))}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </label>
+              <label className="text-xs text-foreground">
+                Entrada solo
+                <input
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={menuPricing.entradaSolo}
+                  onChange={(e) => setMenuPricing((prev) => ({ ...prev, entradaSolo: Number(e.target.value) }))}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </label>
+              <label className="text-xs text-foreground">
+                Fondo solo
+                <input
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={menuPricing.fondoSolo}
+                  onChange={(e) => setMenuPricing((prev) => ({ ...prev, fondoSolo: Number(e.target.value) }))}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end mt-3">
+              <button
+                onClick={handlePricingSave}
+                className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+              >
+                Guardar precios fijos
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="flex gap-2 mb-4">
           <button
@@ -152,20 +260,39 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
               Todos
             </button>
             <button
-              onClick={() => setCategoryFilter('food')}
+              onClick={() => setCategoryFilter('Appetizer')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                categoryFilter === 'food'
+                categoryFilter === 'Appetizer'
                   ? 'bg-primary text-primary-foreground shadow-sm-soft'
                   : 'bg-secondary text-foreground hover:bg-muted border border-border'
               }`}
             >
-              <UtensilsCrossed size={16} />
-              Comida
+              Entrada
             </button>
             <button
-              onClick={() => setCategoryFilter('drinks')}
+              onClick={() => setCategoryFilter('Main')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                categoryFilter === 'drinks'
+                categoryFilter === 'Main'
+                  ? 'bg-primary text-primary-foreground shadow-sm-soft'
+                  : 'bg-secondary text-foreground hover:bg-muted border border-border'
+              }`}
+            >
+              Fondo
+            </button>
+            <button
+              onClick={() => setCategoryFilter('carta')}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                categoryFilter === 'carta'
+                  ? 'bg-primary text-primary-foreground shadow-sm-soft'
+                  : 'bg-secondary text-foreground hover:bg-muted border border-border'
+              }`}
+            >
+              Carta
+            </button>
+            <button
+              onClick={() => setCategoryFilter('Drink')}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                categoryFilter === 'Drink'
                   ? 'bg-primary text-primary-foreground shadow-sm-soft'
                   : 'bg-secondary text-foreground hover:bg-muted border border-border'
               }`}
@@ -384,8 +511,17 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
       {isModalOpen && selectedItem && (
         <EditItemModal
           item={selectedItem}
+          menuPricing={menuPricing}
           onSave={handleSaveItem}
           onClose={() => setIsModalOpen(false)}
+        />
+      )}
+
+      {isAddModalOpen && (
+        <AddItemModal
+          menuPricing={menuPricing}
+          onSave={handleCreateItem}
+          onClose={() => setIsAddModalOpen(false)}
         />
       )}
     </div>
