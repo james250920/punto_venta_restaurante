@@ -1,4 +1,4 @@
-import { LayoutDashboard, UtensilsCrossed, ChefHat, Users, QrCode, BarChart3, Settings, User, LogOut } from 'lucide-react';
+import { LayoutDashboard, UtensilsCrossed, ChefHat, Users, QrCode, BarChart3, Settings, User, LogOut, CircleDollarSign } from 'lucide-react';
 import { useState } from 'react';
 
 interface SidebarProps {
@@ -14,6 +14,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
     { id: 'menu', label: 'Menu e Inventario', icon: UtensilsCrossed },
     { id: 'kds', label: 'KDS Cocina', icon: ChefHat },
     { id: 'server', label: 'Mesero Operativo', icon: Users },
+    { id: 'cashier', label: 'Modulo de Caja', icon: CircleDollarSign },
     { id: 'qr', label: 'Admin Mesas y QR', icon: QrCode },
     { id: 'reports', label: 'Reportes', icon: BarChart3 },
   ];
