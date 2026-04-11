@@ -282,6 +282,7 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
       {showModal && selectedTable && (
         <TableDetailsModal
           tableNumber={selectedTable.number}
+          status={selectedTable.status}
           guests={selectedTable.guests}
           orderedTime={selectedTable.orderedTime}
           orders={selectedTable.orders}

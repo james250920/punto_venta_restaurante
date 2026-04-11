@@ -1,6 +1,7 @@
 import { X, Clock, Users, CheckCircle2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MenuItem } from '@/types/menu';
+import { TableStatusType } from './TableStatus';
 
 interface OrderItem {
   id: string;
@@ -35,21 +36,25 @@ const categoryOrder: Record<MenuItem['category'], number> = {
 
 interface TableDetailsModalProps {
   tableNumber: number;
+  status: TableStatusType;
   guests: number;
   orderedTime: string;
   orders: OrderItem[];
-  menuItems: MenuItem[];
+  menuItems?: MenuItem[];
   onClose: () => void;
+  onStatusChange?: (newStatus: TableStatusType) => void;
   onConfirmOrder?: (items: DraftOrderItem[]) => void;
 }
 
 export default function TableDetailsModal({
   tableNumber,
+  status,
   guests,
   orderedTime,
   orders,
-  menuItems,
+  menuItems = [],
   onClose,
+  onStatusChange,
   onConfirmOrder,
 }: TableDetailsModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
