@@ -131,7 +131,7 @@ corepack pnpm run build
 corepack pnpm run start
 ```
 
-El servidor usa PORT si esta definida; por defecto 3000.
+El servidor usa PORT si esta definida; por defecto 4788.
 
 ## Notas del dominio (restaurante)
 
