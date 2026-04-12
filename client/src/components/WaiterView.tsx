@@ -215,14 +215,14 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
     );
   };
 
-  const handleDeliveredOrder = (tableId: string, orderId: string) => {
+  const handleDeliveredOrder = (tableId: string) => {
     setTables((prevTables) =>
       prevTables.map((table) => {
         if (table.id !== tableId) {
           return table;
         }
 
-        const nextOrders = table.orders.filter((order) => order.id !== orderId);
+        const nextOrders = table.orders.filter((order) => order.status !== 'ready');
 
         return {
           ...table,
@@ -239,7 +239,7 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
         return prev;
       }
 
-      const nextOrders = prev.orders.filter((order) => order.id !== orderId);
+      const nextOrders = prev.orders.filter((order) => order.status !== 'ready');
 
       return {
         ...prev,
@@ -267,26 +267,6 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
           </div>
           <div className="px-4 py-2 rounded-lg border border-primary/30 bg-primary/10 text-sm font-semibold text-primary">
             Alta de mesas disponible en Administrador de Mesas y QR
-          </div>
-        </div>
-
-        {/* Resumen */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-3 bg-secondary rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted-foreground mb-1">Total Mesas</p>
-            <p className="text-2xl font-bold text-foreground">{tables.length}</p>
-          </div>
-          <div className="p-3 bg-secondary rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted-foreground mb-1">Con pedidos</p>
-            <p className="text-2xl font-bold text-foreground">{tables.filter((t) => t.orders.length > 0).length}</p>
-          </div>
-          <div className="p-3 bg-secondary rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted-foreground mb-1">Items pendientes</p>
-            <p className="text-2xl font-bold text-foreground">{tables.reduce((sum, t) => sum + t.orders.filter((o) => o.status === 'pending').length, 0)}</p>
-          </div>
-          <div className="p-3 bg-secondary rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted-foreground mb-1">Items listos</p>
-            <p className="text-2xl font-bold text-foreground">{tables.reduce((sum, t) => sum + t.orders.filter((o) => o.status === 'ready').length, 0)}</p>
           </div>
         </div>
       </div>
@@ -335,26 +315,26 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
                       <div key={table.id} className="rounded-lg border border-border bg-secondary/50 p-4">
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-semibold text-foreground">Mesa {table.number}</h3>
-                          <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700">
-                            {readyOrders.length} listo(s)
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700">
+                              {readyOrders.length} listo(s)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeliveredOrder(table.id)}
+                              className="p-1 rounded border border-border bg-white text-muted-foreground hover:text-red-600 hover:border-red-300 transition-colors"
+                              aria-label={`Retirar pedidos listos de Mesa ${table.number}`}
+                              title="Marcar entrega y retirar pedidos listos"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
                         </div>
                         <div className="space-y-1">
                           {readyOrders.map((order) => (
                             <div key={order.id} className="flex items-center justify-between text-sm">
                               <span className="text-foreground">{order.quantity}x {order.name}</span>
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeliveredOrder(table.id, order.id)}
-                                  className="p-1 rounded border border-border bg-white text-muted-foreground hover:text-red-600 hover:border-red-300 transition-colors"
-                                  aria-label={`Eliminar pedido ${order.name} de Mesa ${table.number}`}
-                                  title="Marcar como entregado y retirar de lista"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
+                              <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
                             </div>
                           ))}
                         </div>
