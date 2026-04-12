@@ -1,5 +1,5 @@
-import { X, Clock, Users, CheckCircle2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { X, CheckCircle2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { MenuItem } from '@/types/menu';
 import { TableStatusType } from './TableStatus';
 
@@ -41,9 +41,11 @@ interface TableDetailsModalProps {
   orderedTime: string;
   orders: OrderItem[];
   menuItems?: MenuItem[];
+  customerNotes?: string;
   onClose: () => void;
   onStatusChange?: (newStatus: TableStatusType) => void;
   onConfirmOrder?: (items: DraftOrderItem[]) => void;
+  onCustomerInfoChange?: (data: { customerNotes: string }) => void;
 }
 
 export default function TableDetailsModal({
@@ -53,14 +55,28 @@ export default function TableDetailsModal({
   orderedTime,
   orders,
   menuItems = [],
+  customerNotes = '',
   onClose,
   onStatusChange,
   onConfirmOrder,
+  onCustomerInfoChange,
 }: TableDetailsModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<WaiterMenuFilter>('all');
   const [selectedQuantities, setSelectedQuantities] = useState<Record<string, number>>({});
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [clientNotes, setClientNotes] = useState(customerNotes);
+
+  useEffect(() => {
+    setClientNotes(customerNotes);
+  }, [customerNotes, tableNumber]);
+
+  const handleClose = () => {
+    onCustomerInfoChange?.({
+      customerNotes: clientNotes,
+    });
+    onClose();
+  };
 
   const availableMenu = useMemo(() => {
     const inStock = menuItems.filter((item) => item.inStock);
@@ -99,8 +115,14 @@ export default function TableDetailsModal({
     return availableMenu.filter((item) => item.name.toLowerCase().includes(normalizedSearch));
   }, [availableMenu, searchTerm]);
 
+  const selectedMenu = useMemo(() => {
+    return menuItems
+      .filter((item) => item.inStock)
+      .sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category]);
+  }, [menuItems]);
+
   const draftItems = useMemo(() => {
-    return availableMenu
+    return selectedMenu
       .map((item) => ({
         itemId: item.id,
         name: item.name,
@@ -108,7 +130,7 @@ export default function TableDetailsModal({
         price: item.price,
       }))
       .filter((item) => item.quantity > 0);
-  }, [availableMenu, selectedQuantities]);
+  }, [selectedMenu, selectedQuantities]);
 
   const draftTotal = draftItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const currentTotal = orders.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -141,6 +163,9 @@ export default function TableDetailsModal({
       return;
     }
 
+    onCustomerInfoChange?.({
+      customerNotes: clientNotes,
+    });
     onConfirmOrder?.(draftItems);
   };
 
@@ -153,31 +178,14 @@ export default function TableDetailsModal({
             <p className="text-sm text-muted-foreground mt-1">Selecciona el pedido y confirma antes de enviar a cocina.</p>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 hover:bg-secondary rounded-lg transition-colors duration-200"
           >
             <X size={24} className="text-foreground" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-lg border-2 border-border bg-secondary">
-              <p className="text-xs font-semibold text-muted-foreground mb-1">Comensales</p>
-              <div className="flex items-center gap-2">
-                <Users size={20} className="text-primary" />
-                <p className="text-lg font-bold text-foreground">{guests}</p>
-              </div>
-            </div>
-            <div className="p-4 rounded-lg border-2 border-border bg-secondary">
-              <p className="text-xs font-semibold text-muted-foreground mb-1">Hora de pedido</p>
-              <div className="flex items-center gap-2">
-                <Clock size={20} className="text-primary" />
-                <p className="text-lg font-bold text-foreground">{orderedTime}</p>
-              </div>
-            </div>
-          </div>
-
+          <div className="p-6 space-y-6">
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <section className="xl:col-span-2 border border-border rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
@@ -301,10 +309,12 @@ export default function TableDetailsModal({
             </section>
 
             <section className="border border-border rounded-lg p-4 bg-secondary/40">
-              <h3 className="text-lg font-bold text-foreground mb-3">Confirmacion de pedido</h3>
+              <h3 className="text-lg font-bold text-foreground mb-1">Confirmacion de pedido</h3>
+              <p className="text-xs text-muted-foreground mb-3">Aqui se ve el resumen de los platos y bebidas que vas agregando antes de enviar.</p>
 
               {draftItems.length > 0 ? (
                 <>
+                  <p className="text-sm font-semibold text-foreground mb-2">Platos y bebidas agregados</p>
                   <div className="space-y-2 max-h-56 overflow-auto pr-1 mb-4">
                     {draftItems.map((item) => (
                       <div key={item.itemId} className="flex items-center justify-between text-sm">
@@ -319,6 +329,18 @@ export default function TableDetailsModal({
                       <span className="font-semibold text-foreground">Total nuevo pedido</span>
                       <span className="text-xl font-bold text-primary">S/. {draftTotal.toFixed(2)}</span>
                     </div>
+                  </div>
+
+                  <div className="mb-4 space-y-2 rounded-lg border border-border bg-white p-3">
+                    <p className="text-sm font-semibold text-foreground">Descripcion del pedido</p>
+
+                    <textarea
+                      name="clientNotes"
+                      value={clientNotes}
+                      onChange={(e) => setClientNotes(e.target.value)}
+                      placeholder="Ej: sin cebolla, poco picante, cumpleanos, alergia al maní, le gusta bien cocido..."
+                      className="w-full min-h-24 px-4 py-3 rounded-lg border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                    />
                   </div>
 
                   {!showConfirmation ? (
@@ -356,51 +378,9 @@ export default function TableDetailsModal({
             </section>
           </div>
 
-          <section>
-            <h3 className="text-lg font-bold text-foreground mb-3">Pedidos actuales de la mesa</h3>
-            {orders.length > 0 ? (
-              <div className="space-y-2 max-h-44 overflow-auto">
-                {orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="flex items-center justify-between p-3 bg-secondary rounded-lg border border-border"
-                  >
-                    <div className="flex-1">
-                      <p className="font-medium text-foreground">{order.name}</p>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-xs text-muted-foreground">Cant: {order.quantity}</span>
-                        <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                          order.status === 'ready'
-                            ? 'bg-green-100 text-green-700'
-                            : order.status === 'preparing'
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-yellow-100 text-yellow-700'
-                        }`}>
-                          {getOrderStatusLabel(order.status)}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="font-semibold text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="p-4 rounded-lg bg-secondary text-muted-foreground text-sm">
-                Esta mesa aun no tiene pedidos registrados.
-              </div>
-            )}
-
-            {orders.length > 0 && (
-              <div className="mt-3 p-3 bg-primary/10 rounded-lg border border-primary/20 flex items-center justify-between">
-                <span className="font-semibold text-foreground">Total acumulado mesa</span>
-                <span className="text-lg font-bold text-primary">S/. {currentTotal.toFixed(2)}</span>
-              </div>
-            )}
-          </section>
-
           <div className="flex justify-end pt-2">
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="px-6 py-2 border border-border text-foreground rounded-lg hover:bg-secondary transition-colors duration-200 font-medium"
             >
               Cerrar

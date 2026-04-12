@@ -1,6 +1,6 @@
 import { Users, Clock, AlertCircle } from 'lucide-react';
 
-export type TableStatusType = 'occupied' | 'free' | 'requesting' | 'preparing';
+export type TableStatusType = 'occupied' | 'free' | 'requesting' | 'preparing' | 'ready';
 
 interface TableStatusProps {
   tableNumber: number;
@@ -26,7 +26,9 @@ export default function TableStatus({
       case 'requesting':
         return 'bg-orange-100 border-orange-400 text-orange-900 animate-pulse';
       case 'preparing':
-        return 'bg-purple-100 border-purple-300 text-purple-900';
+        return 'bg-red-100 border-red-300 text-red-900';
+      case 'ready':
+        return 'bg-green-100 border-green-300 text-green-900';
       default:
         return 'bg-gray-100 border-gray-300 text-gray-900';
     }
@@ -41,6 +43,8 @@ export default function TableStatus({
       case 'requesting':
         return <AlertCircle size={20} />;
       case 'preparing':
+        return <Clock size={20} />;
+      case 'ready':
         return <Clock size={20} />;
       default:
         return null;
@@ -57,6 +61,8 @@ export default function TableStatus({
         return 'Solicitando';
       case 'preparing':
         return 'En preparacion';
+      case 'ready':
+        return 'Listo para entrega';
       default:
         return '';
     }

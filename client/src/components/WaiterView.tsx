@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import TableDetailsModal from './TableDetailsModal';
 import FloorPlanGrid from './FloorPlanGrid';
@@ -15,6 +15,7 @@ interface Table {
   status: TableStatusType;
   guests: number;
   orderedTime: string;
+  customerNotes?: string;
   orders: Array<{
     id: string;
     name: string;
@@ -39,6 +40,7 @@ const mockTables: Table[] = [
     status: 'free',
     guests: 0,
     orderedTime: '-',
+    customerNotes: '',
     orders: [],
     gridPosition: { row: 0, col: 0 },
   },
@@ -48,6 +50,7 @@ const mockTables: Table[] = [
     status: 'occupied',
     guests: 4,
     orderedTime: '15:30',
+    customerNotes: 'Prefiere comida con poca sal y sin picante.',
     orders: [
       { id: '1', name: 'Lomo Saltado', quantity: 2, price: 28.50, status: 'ready' },
       { id: '2', name: 'Arroz Blanco', quantity: 2, price: 8.00, status: 'ready' },
@@ -60,6 +63,7 @@ const mockTables: Table[] = [
     status: 'free',
     guests: 0,
     orderedTime: '-',
+    customerNotes: '',
     orders: [],
     gridPosition: { row: 0, col: 2 },
   },
@@ -69,6 +73,7 @@ const mockTables: Table[] = [
     status: 'requesting',
     guests: 2,
     orderedTime: '16:00',
+    customerNotes: 'Cliente con alergia al marisco; confirmar ingredientes antes de servir.',
     orders: [
       { id: '1', name: 'Ceviche', quantity: 1, price: 18.00, status: 'pending' },
     ],
@@ -80,6 +85,7 @@ const mockTables: Table[] = [
     status: 'occupied',
     guests: 6,
     orderedTime: '15:45',
+    customerNotes: 'Mesa de aniversario. Le gusta la comida bien presentada.',
     orders: [
       { id: '1', name: 'Causa Limeña', quantity: 3, price: 12.00, status: 'preparing' },
       { id: '2', name: 'Ají de Gallina', quantity: 3, price: 22.00, status: 'preparing' },
@@ -92,6 +98,7 @@ const mockTables: Table[] = [
     status: 'free',
     guests: 0,
     orderedTime: '-',
+    customerNotes: '',
     orders: [],
     gridPosition: { row: 1, col: 1 },
   },
@@ -101,6 +108,7 @@ const mockTables: Table[] = [
     status: 'occupied',
     guests: 3,
     orderedTime: '16:10',
+    customerNotes: 'Pide siempre el lomo bien cocido y con ají aparte.',
     orders: [
       { id: '1', name: 'Lomo Saltado', quantity: 1, price: 28.50, status: 'ready' },
     ],
@@ -112,6 +120,7 @@ const mockTables: Table[] = [
     status: 'preparing',
     guests: 2,
     orderedTime: '16:05',
+    customerNotes: '',
     orders: [
       { id: '1', name: 'Ceviche', quantity: 2, price: 18.00, status: 'preparing' },
     ],
@@ -125,6 +134,19 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
   const [showModal, setShowModal] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
+
+  const getVisualStatus = (table: Table): TableStatusType => {
+    if (table.orders.length === 0) {
+      return table.status;
+    }
+
+    if (table.orders.some((order) => order.status === 'ready')) {
+      return 'ready';
+    }
+
+    // Si la mesa ya tiene pedidos pero aun no hay items listos, mostrar en rojo.
+    return 'preparing';
+  };
 
   const handleTableClick = (table: Table) => {
     setSelectedTable(table);
@@ -169,6 +191,64 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
     setNotificationMessage(`Pedido enviado a cocina para Mesa ${selectedTable.number}`);
     setShowNotification(true);
     setTimeout(() => setShowNotification(false), 2500);
+  };
+
+  const handleCustomerInfoChange = (tableId: string, data: { customerNotes: string }) => {
+    setTables((prev) =>
+      prev.map((table) =>
+        table.id === tableId
+          ? {
+              ...table,
+              customerNotes: data.customerNotes,
+            }
+          : table,
+      ),
+    );
+
+    setSelectedTable((prev) =>
+      prev && prev.id === tableId
+        ? {
+            ...prev,
+            customerNotes: data.customerNotes,
+          }
+        : prev,
+    );
+  };
+
+  const handleDeliveredOrder = (tableId: string, orderId: string) => {
+    setTables((prevTables) =>
+      prevTables.map((table) => {
+        if (table.id !== tableId) {
+          return table;
+        }
+
+        const nextOrders = table.orders.filter((order) => order.id !== orderId);
+
+        return {
+          ...table,
+          orders: nextOrders,
+          status: nextOrders.length === 0 ? ('free' as TableStatusType) : table.status,
+          orderedTime: nextOrders.length === 0 ? '-' : table.orderedTime,
+          guests: nextOrders.length === 0 ? 0 : table.guests,
+        };
+      }),
+    );
+
+    setSelectedTable((prev) => {
+      if (!prev || prev.id !== tableId) {
+        return prev;
+      }
+
+      const nextOrders = prev.orders.filter((order) => order.id !== orderId);
+
+      return {
+        ...prev,
+        orders: nextOrders,
+        status: nextOrders.length === 0 ? ('free' as TableStatusType) : prev.status,
+        orderedTime: nextOrders.length === 0 ? '-' : prev.orderedTime,
+        guests: nextOrders.length === 0 ? 0 : prev.guests,
+      };
+    });
   };
 
   return (
@@ -226,7 +306,10 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
           <div>
             <h2 className="text-lg font-bold text-foreground mb-4">Plano de Mesas</h2>
             <FloorPlanGrid
-              tables={tables}
+              tables={tables.map((table) => ({
+                ...table,
+                status: getVisualStatus(table),
+              }))}
               onTableClick={handleTableClick}
               draggable={false}
             />
@@ -238,7 +321,6 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
             )}
           </div>
 
-          {/* Quick Actions */}
           <div className="bg-white rounded-lg border border-border p-6 shadow-sm-soft animate-slideInUp">
             <h2 className="text-lg font-bold text-foreground mb-4">Pedidos Listos para Entregar</h2>
 
@@ -261,7 +343,18 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
                           {readyOrders.map((order) => (
                             <div key={order.id} className="flex items-center justify-between text-sm">
                               <span className="text-foreground">{order.quantity}x {order.name}</span>
-                              <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeliveredOrder(table.id, order.id)}
+                                  className="p-1 rounded border border-border bg-white text-muted-foreground hover:text-red-600 hover:border-red-300 transition-colors"
+                                  aria-label={`Eliminar pedido ${order.name} de Mesa ${table.number}`}
+                                  title="Marcar como entregado y retirar de lista"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -287,8 +380,10 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
           orderedTime={selectedTable.orderedTime}
           orders={selectedTable.orders}
           menuItems={menuItems}
+          customerNotes={selectedTable.customerNotes}
           onClose={() => setShowModal(false)}
           onConfirmOrder={handleConfirmOrder}
+          onCustomerInfoChange={(data) => handleCustomerInfoChange(selectedTable.id, data)}
         />
       )}
     </div>

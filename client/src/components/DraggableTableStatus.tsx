@@ -27,7 +27,22 @@ export default function DraggableTableStatus({
 }: DraggableTableStatusProps) {
   const [isDraggedOver, setIsDraggedOver] = useState(false);
 
-  const getBaseColor = () => 'bg-white border-border text-foreground';
+  const getBaseColor = () => {
+    switch (status) {
+      case 'preparing':
+        return 'bg-red-100 border-red-300 text-red-900';
+      case 'ready':
+        return 'bg-green-100 border-green-300 text-green-900';
+      case 'requesting':
+        return 'bg-orange-100 border-orange-300 text-orange-900';
+      case 'occupied':
+        return 'bg-blue-100 border-blue-300 text-blue-900';
+      case 'free':
+        return 'bg-white border-border text-foreground';
+      default:
+        return 'bg-white border-border text-foreground';
+    }
+  };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();

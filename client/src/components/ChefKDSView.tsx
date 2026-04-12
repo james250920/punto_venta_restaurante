@@ -14,6 +14,7 @@ interface KitchenOrder {
   id: string;
   tableNumber: number;
   items: KitchenOrderItem[];
+  customerNotes: string;
   elapsedSeconds: number;
   targetSeconds: number;
   status: KitchenOrderStatus;
@@ -45,6 +46,7 @@ const initialOrders: KitchenOrder[] = [
       { id: '1', name: 'Lomo Saltado', quantity: 2 },
       { id: '2', name: 'Arroz Blanco', quantity: 2 },
     ],
+    customerNotes: 'Sin cebolla y con ají aparte.',
     elapsedSeconds: 0,
     targetSeconds: 600,
     status: 'incoming',
@@ -55,6 +57,7 @@ const initialOrders: KitchenOrder[] = [
     id: 'kds-2',
     tableNumber: 8,
     items: [{ id: '1', name: 'Ceviche', quantity: 2 }],
+    customerNotes: 'Cliente con alergia al marisco; validar ingredientes.',
     elapsedSeconds: 210,
     targetSeconds: 480,
     status: 'in_progress',
@@ -65,6 +68,7 @@ const initialOrders: KitchenOrder[] = [
     id: 'kds-3',
     tableNumber: 2,
     items: [{ id: '1', name: 'Aji de Gallina', quantity: 3 }],
+    customerNotes: '',
     elapsedSeconds: 540,
     targetSeconds: 900,
     status: 'in_progress',
@@ -75,6 +79,7 @@ const initialOrders: KitchenOrder[] = [
     id: 'kds-4',
     tableNumber: 11,
     items: [{ id: '1', name: 'Inca Kola', quantity: 2 }],
+    customerNotes: 'Cumpleanos, preferencia por presentacion especial.',
     elapsedSeconds: 360,
     targetSeconds: 360,
     status: 'ready',
@@ -178,6 +183,7 @@ export default function ChefKDSView() {
         { id: 'n1', name: 'Pollo a la Brasa', quantity: 1 },
         { id: 'n2', name: 'Papas Fritas', quantity: 1 },
       ],
+      customerNotes: Math.random() > 0.5 ? 'Poco picante y sin cebolla.' : '',
       elapsedSeconds: 0,
       targetSeconds: 720,
       status: 'incoming',
@@ -189,7 +195,7 @@ export default function ChefKDSView() {
   };
 
   const filteredOrders = orders.filter((order) => {
-    const searchBase = `${order.tableNumber} ${order.items.map((item) => item.name).join(' ')}`.toLowerCase();
+    const searchBase = `${order.tableNumber} ${order.items.map((item) => item.name).join(' ')} ${order.customerNotes}`.toLowerCase();
     const matchesSearch = searchBase.includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
     const matchesPriority = priorityFilter === 'all' || order.priority === priorityFilter;
@@ -256,6 +262,13 @@ export default function ChefKDSView() {
         </div>
 
         <p className="text-xs text-muted-foreground mb-3">{getOrderSummary(order)}</p>
+
+        {order.customerNotes.trim() && (
+          <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 mb-1">Notas de la mesa</p>
+            <p className="text-sm text-foreground">{order.customerNotes}</p>
+          </div>
+        )}
 
         <div className="mb-3 p-2 rounded-lg bg-white/80 border border-border">
           <div className="flex items-center justify-between mb-2">
@@ -379,7 +392,7 @@ export default function ChefKDSView() {
 
       {/* Content */}
       <div className="flex-1 overflow-auto p-6">
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Incoming */}
           <section className="bg-white rounded-lg border border-border p-4 shadow-sm-soft">
             <div className="flex items-center gap-2 mb-4">
@@ -397,10 +410,15 @@ export default function ChefKDSView() {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <p className="font-semibold text-foreground">Mesa {order.tableNumber}</p>
-                      {order.priority === 'urgent' && <span className="text-xs text-red-700 font-semibold">URGENTE</span>}
+                      <div className="flex items-center gap-2">
+                        {order.priority === 'urgent' && <span className="text-xs text-red-700 font-semibold">URGENTE</span>}
+                      </div>
                     </div>
                     <p className="text-xs text-muted-foreground mb-2">{order.createdAt}</p>
                     <p className="text-xs text-foreground mb-2">{getOrderSummary(order)}</p>
+                    {order.customerNotes.trim() && (
+                      <p className="text-xs text-amber-900 mb-2 line-clamp-2">{order.customerNotes}</p>
+                    )}
                     <div className="w-full px-2 py-1 rounded bg-primary text-primary-foreground text-xs text-center font-medium">
                       Seleccionar y pasar a En Proceso
                     </div>
@@ -442,20 +460,6 @@ export default function ChefKDSView() {
             </div>
           </section>
 
-          {/* Delivered */}
-          <section className="bg-white rounded-lg border border-border p-4 shadow-sm-soft">
-            <div className="flex items-center gap-2 mb-4">
-              <Truck size={18} className="text-gray-600" />
-              <h2 className="text-base font-bold text-foreground">Entregados</h2>
-            </div>
-            <div className="space-y-3 max-h-[65vh] overflow-auto">
-              {deliveredOrders.length > 0 ? (
-                deliveredOrders.map(renderOrderCard)
-              ) : (
-                <p className="text-sm text-muted-foreground">Aun no hay pedidos entregados.</p>
-              )}
-            </div>
-          </section>
         </div>
 
         {filteredOrders.length === 0 && (

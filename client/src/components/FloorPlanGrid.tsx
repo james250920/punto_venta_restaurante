@@ -8,6 +8,7 @@ interface Table {
   status: TableStatusType;
   guests: number;
   orderedTime: string;
+  customerNotes?: string;
   orders: Array<{
     id: string;
     name: string;
