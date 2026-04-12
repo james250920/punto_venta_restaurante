@@ -1,8 +1,7 @@
-import { CheckCircle2, Clock, ChefHat, AlertCircle, Filter, Search, PlusCircle, Truck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CheckCircle2, Clock, ChefHat, AlertCircle, PlusCircle } from 'lucide-react';
+import { useState } from 'react';
 
-type KitchenOrderStatus = 'incoming' | 'in_progress' | 'ready' | 'delivered';
-type OrderPriority = 'normal' | 'urgent';
+type KitchenOrderStatus = 'incoming' | 'in_progress' | 'ready';
 
 interface KitchenOrderItem {
   id: string;
@@ -15,27 +14,22 @@ interface KitchenOrder {
   tableNumber: number;
   items: KitchenOrderItem[];
   customerNotes: string;
-  elapsedSeconds: number;
-  targetSeconds: number;
   status: KitchenOrderStatus;
-  priority: OrderPriority;
   createdAt: string;
 }
 
-const statusStepOrder: KitchenOrderStatus[] = ['incoming', 'in_progress', 'ready', 'delivered'];
+const statusStepOrder: KitchenOrderStatus[] = ['incoming', 'in_progress', 'ready'];
 
 const statusLabel: Record<KitchenOrderStatus, string> = {
   incoming: 'Entrante',
   in_progress: 'En Proceso',
   ready: 'Listo',
-  delivered: 'Entregado',
 };
 
 const statusCardClass: Record<KitchenOrderStatus, string> = {
   incoming: 'bg-yellow-50 border-yellow-200',
   in_progress: 'bg-blue-50 border-blue-200',
   ready: 'bg-green-50 border-green-200',
-  delivered: 'bg-gray-50 border-gray-200',
 };
 
 const initialOrders: KitchenOrder[] = [
@@ -47,10 +41,7 @@ const initialOrders: KitchenOrder[] = [
       { id: '2', name: 'Arroz Blanco', quantity: 2 },
     ],
     customerNotes: 'Sin cebolla y con ají aparte.',
-    elapsedSeconds: 0,
-    targetSeconds: 600,
     status: 'incoming',
-    priority: 'normal',
     createdAt: '16:20',
   },
   {
@@ -58,10 +49,7 @@ const initialOrders: KitchenOrder[] = [
     tableNumber: 8,
     items: [{ id: '1', name: 'Ceviche', quantity: 2 }],
     customerNotes: 'Cliente con alergia al marisco; validar ingredientes.',
-    elapsedSeconds: 210,
-    targetSeconds: 480,
     status: 'in_progress',
-    priority: 'urgent',
     createdAt: '16:17',
   },
   {
@@ -69,10 +57,7 @@ const initialOrders: KitchenOrder[] = [
     tableNumber: 2,
     items: [{ id: '1', name: 'Aji de Gallina', quantity: 3 }],
     customerNotes: '',
-    elapsedSeconds: 540,
-    targetSeconds: 900,
     status: 'in_progress',
-    priority: 'normal',
     createdAt: '16:10',
   },
   {
@@ -80,63 +65,13 @@ const initialOrders: KitchenOrder[] = [
     tableNumber: 11,
     items: [{ id: '1', name: 'Inca Kola', quantity: 2 }],
     customerNotes: 'Cumpleanos, preferencia por presentacion especial.',
-    elapsedSeconds: 360,
-    targetSeconds: 360,
     status: 'ready',
-    priority: 'normal',
     createdAt: '16:05',
   },
 ];
 
 export default function ChefKDSView() {
   const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
-  const [selectedIncomingOrderId, setSelectedIncomingOrderId] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<KitchenOrderStatus | 'all'>('all');
-  const [priorityFilter, setPriorityFilter] = useState<OrderPriority | 'all'>('all');
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setOrders((prevOrders) =>
-        prevOrders.map((order) => {
-          if (order.status === 'in_progress') {
-            const nextElapsed = order.elapsedSeconds + 1;
-            const shouldBeReady = nextElapsed >= order.targetSeconds;
-            return {
-              ...order,
-              elapsedSeconds: nextElapsed,
-              status: shouldBeReady ? 'ready' : 'in_progress',
-            };
-          }
-
-          if (order.status === 'ready') {
-            return {
-              ...order,
-              elapsedSeconds: Math.min(order.targetSeconds, order.elapsedSeconds + 1),
-            };
-          }
-
-          return order;
-        })
-      );
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const getRemainingSeconds = (order: KitchenOrder) => {
-    return Math.max(0, order.targetSeconds - order.elapsedSeconds);
-  };
-
-  const getProgressPercent = (order: KitchenOrder) => {
-    return Math.min(100, Math.round((order.elapsedSeconds / order.targetSeconds) * 100));
-  };
 
   const getOrderSummary = (order: KitchenOrder) => {
     const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -149,25 +84,7 @@ export default function ChefKDSView() {
         order.id === orderId
           ? {
               ...order,
-              status:
-                statusStepOrder[Math.min(statusStepOrder.indexOf(order.status) + 1, statusStepOrder.length - 1)],
-              elapsedSeconds:
-                order.status === 'incoming' ? Math.max(order.elapsedSeconds, 1) : order.elapsedSeconds,
-            }
-          : order
-      )
-    );
-  };
-
-  const handleTakeIncomingOrder = (orderId: string) => {
-    setSelectedIncomingOrderId(orderId);
-    setOrders((prevOrders) =>
-      prevOrders.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              status: 'in_progress',
-              elapsedSeconds: Math.max(order.elapsedSeconds, 1),
+              status: statusStepOrder[Math.min(statusStepOrder.indexOf(order.status) + 1, statusStepOrder.length - 1)],
             }
           : order
       )
@@ -184,55 +101,33 @@ export default function ChefKDSView() {
         { id: 'n2', name: 'Papas Fritas', quantity: 1 },
       ],
       customerNotes: Math.random() > 0.5 ? 'Poco picante y sin cebolla.' : '',
-      elapsedSeconds: 0,
-      targetSeconds: 720,
       status: 'incoming',
-      priority: Math.random() > 0.5 ? 'urgent' : 'normal',
       createdAt: new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }),
     };
 
     setOrders((prevOrders) => [nextOrder, ...prevOrders]);
   };
 
-  const filteredOrders = orders.filter((order) => {
-    const searchBase = `${order.tableNumber} ${order.items.map((item) => item.name).join(' ')} ${order.customerNotes}`.toLowerCase();
-    const matchesSearch = searchBase.includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-    const matchesPriority = priorityFilter === 'all' || order.priority === priorityFilter;
-
-    return matchesSearch && matchesStatus && matchesPriority;
-  });
-
-  const incomingOrders = filteredOrders.filter((o) => o.status === 'incoming');
-  const inProgressOrders = filteredOrders.filter((o) => o.status === 'in_progress');
-  const readyOrders = filteredOrders.filter((o) => o.status === 'ready');
-  const deliveredOrders = filteredOrders.filter((o) => o.status === 'delivered');
-
-  const urgentCount = orders.filter((o) => o.priority === 'urgent' && o.status !== 'delivered').length;
-  const activeCount = orders.filter((o) => o.status !== 'delivered').length;
-
-  const getActionLabel = (status: KitchenOrderStatus) => {
-    switch (status) {
-      case 'incoming':
-        return 'Tomar pedido';
-      case 'in_progress':
-        return 'Marcar listo';
-      case 'ready':
-        return 'Marcar entregado';
-      default:
-        return 'Completado';
-    }
-  };
+  const incomingOrders = orders.filter((o) => o.status === 'incoming');
+  const inProgressOrders = orders.filter((o) => o.status === 'in_progress');
+  const readyOrders = orders.filter((o) => o.status === 'ready');
 
   const renderOrderCard = (order: KitchenOrder) => {
-    const nextDisabled = order.status === 'delivered';
+    const isReadyCard = order.status === 'ready';
+    const actionLabel =
+      order.status === 'incoming'
+        ? 'Click para pasar a En Proceso'
+        : order.status === 'in_progress'
+        ? 'Click para pasar a Listo'
+        : 'Esperando retiro por mesero';
 
     return (
       <div
         key={order.id}
         className={`rounded-lg border p-4 ${statusCardClass[order.status]} ${
-          selectedIncomingOrderId === order.id ? 'ring-2 ring-primary' : ''
+          isReadyCard ? '' : 'cursor-pointer hover:shadow-md-soft transition-all duration-200 hover:-translate-y-0.5'
         }`}
+        onClick={!isReadyCard ? () => moveToNextStatus(order.id) : undefined}
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
@@ -240,13 +135,6 @@ export default function ChefKDSView() {
             <p className="text-xs text-muted-foreground">Hora: {order.createdAt}</p>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <span
-              className={`px-2 py-1 rounded-full text-[11px] font-semibold ${
-                order.priority === 'urgent' ? 'bg-red-200 text-red-800' : 'bg-gray-200 text-gray-700'
-              }`}
-            >
-              {order.priority === 'urgent' ? 'Urgente' : 'Normal'}
-            </span>
             <span className="px-2 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-foreground">
               {statusLabel[order.status]}
             </span>
@@ -270,35 +158,12 @@ export default function ChefKDSView() {
           </div>
         )}
 
-        <div className="mb-3 p-2 rounded-lg bg-white/80 border border-border">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <Clock size={14} className="text-muted-foreground" />
-              <span className="text-sm font-semibold text-foreground">
-                {order.status === 'incoming' ? 'Sin iniciar' : formatTime(getRemainingSeconds(order))}
-              </span>
-            </div>
-            <span className="text-xs text-muted-foreground">{getProgressPercent(order)}%</span>
-          </div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div className="h-full bg-primary transition-all duration-500" style={{ width: `${getProgressPercent(order)}%` }} />
-          </div>
+        <div className={`w-full px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${
+          isReadyCard ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-primary text-primary-foreground'
+        }`}>
+          <CheckCircle2 size={16} />
+          {actionLabel}
         </div>
-
-        <button
-          onClick={() => moveToNextStatus(order.id)}
-          disabled={nextDisabled}
-          className={`w-full px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-200 ${
-            nextDisabled
-              ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-              : order.status === 'ready'
-              ? 'bg-green-600 text-white hover:bg-green-700'
-              : 'bg-primary text-primary-foreground hover:opacity-90'
-          }`}
-        >
-          {order.status === 'ready' ? <Truck size={16} /> : <CheckCircle2 size={16} />}
-          {getActionLabel(order.status)}
-        </button>
       </div>
     );
   };
@@ -314,7 +179,7 @@ export default function ChefKDSView() {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-foreground">KDS Cocina</h1>
-              <p className="text-muted-foreground mt-1">Flujo de cocina: Entrantes → En Proceso → Listo → Entregado</p>
+              <p className="text-muted-foreground mt-1">Flujo de cocina: Entrantes → En Proceso → Listo</p>
             </div>
           </div>
           <button
@@ -326,68 +191,6 @@ export default function ChefKDSView() {
           </button>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-5 gap-4 mb-5">
-          <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <p className="text-xs font-semibold text-blue-700 mb-1">Activos</p>
-            <p className="text-2xl font-bold text-blue-900">{activeCount}</p>
-          </div>
-          <div className="p-3 bg-orange-50 rounded-lg border border-orange-200">
-            <p className="text-xs font-semibold text-orange-700 mb-1">Urgentes</p>
-            <p className="text-2xl font-bold text-orange-900">{urgentCount}</p>
-          </div>
-          <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
-            <p className="text-xs font-semibold text-yellow-700 mb-1">Entrantes</p>
-            <p className="text-2xl font-bold text-yellow-900">{incomingOrders.length}</p>
-          </div>
-          <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-            <p className="text-xs font-semibold text-green-700 mb-1">Listos</p>
-            <p className="text-2xl font-bold text-green-900">{readyOrders.length}</p>
-          </div>
-          <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-            <p className="text-xs font-semibold text-gray-700 mb-1">Entregados</p>
-            <p className="text-2xl font-bold text-gray-900">{deliveredOrders.length}</p>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por mesa o plato..."
-              className="w-full pl-9 pr-3 py-2 border border-border rounded-lg bg-input text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Filter size={16} className="text-muted-foreground" />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as KitchenOrderStatus | 'all')}
-              className="w-full px-3 py-2 border border-border rounded-lg bg-input text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="all">Todos los estados</option>
-              <option value="incoming">Entrantes</option>
-              <option value="in_progress">En proceso</option>
-              <option value="ready">Listos</option>
-              <option value="delivered">Entregados</option>
-            </select>
-          </div>
-
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as OrderPriority | 'all')}
-            className="w-full px-3 py-2 border border-border rounded-lg bg-input text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="all">Todas las prioridades</option>
-            <option value="urgent">Solo urgentes</option>
-            <option value="normal">Solo normales</option>
-          </select>
-        </div>
       </div>
 
       {/* Content */}
@@ -402,30 +205,9 @@ export default function ChefKDSView() {
 
             <div className="space-y-3 max-h-[65vh] overflow-auto">
               {incomingOrders.length > 0 ? (
-                incomingOrders.map((order) => (
-                  <button
-                    key={order.id}
-                    onClick={() => handleTakeIncomingOrder(order.id)}
-                    className="w-full text-left p-3 rounded-lg border border-yellow-200 bg-yellow-50 hover:bg-yellow-100 transition-colors duration-200"
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="font-semibold text-foreground">Mesa {order.tableNumber}</p>
-                      <div className="flex items-center gap-2">
-                        {order.priority === 'urgent' && <span className="text-xs text-red-700 font-semibold">URGENTE</span>}
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-2">{order.createdAt}</p>
-                    <p className="text-xs text-foreground mb-2">{getOrderSummary(order)}</p>
-                    {order.customerNotes.trim() && (
-                      <p className="text-xs text-amber-900 mb-2 line-clamp-2">{order.customerNotes}</p>
-                    )}
-                    <div className="w-full px-2 py-1 rounded bg-primary text-primary-foreground text-xs text-center font-medium">
-                      Seleccionar y pasar a En Proceso
-                    </div>
-                  </button>
-                ))
+                incomingOrders.map(renderOrderCard)
               ) : (
-                <p className="text-sm text-muted-foreground">No hay pedidos entrantes con los filtros actuales.</p>
+                <p className="text-sm text-muted-foreground">No hay pedidos entrantes.</p>
               )}
             </div>
           </section>
@@ -462,10 +244,10 @@ export default function ChefKDSView() {
 
         </div>
 
-        {filteredOrders.length === 0 && (
+        {orders.length === 0 && (
           <div className="text-center py-12 bg-white rounded-lg border border-border mt-6">
             <ChefHat size={44} className="mx-auto text-muted-foreground mb-3 opacity-50" />
-            <p className="text-muted-foreground">No hay pedidos para los filtros seleccionados.</p>
+            <p className="text-muted-foreground">No hay pedidos activos en cocina.</p>
           </div>
         )}
       </div>
