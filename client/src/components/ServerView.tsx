@@ -166,20 +166,20 @@ export default function ServerView() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <div className="border-b border-border bg-white p-6 shadow-sm-soft">
-        <div className="flex items-center justify-between mb-6">
+      <div className="border-b border-border bg-white p-4 sm:p-6 shadow-sm-soft">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Server View</h1>
-            <p className="text-muted-foreground mt-1">Manage restaurant floor and table status • Drag tables to reorganize layout</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Server View</h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage restaurant floor and table status • Drag tables to reorganize layout</p>
           </div>
-          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center gap-2 shadow-sm-soft">
+          <button className="w-full sm:w-auto px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center justify-center gap-2 shadow-sm-soft">
             <Plus size={18} />
             Add Table
           </button>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
           <div className="p-3 bg-green-50 rounded-lg border border-green-200">
             <p className="text-xs font-semibold text-green-700 mb-1">Free Tables</p>
             <p className="text-2xl font-bold text-green-900">{stats.free}</p>
@@ -199,13 +199,13 @@ export default function ServerView() {
         </div>
 
         {/* Controls */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2">
             <Filter size={18} className="text-muted-foreground" />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as TableStatusType | 'all')}
-              className="px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-input text-sm"
+              className="w-full sm:w-auto px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-input text-sm"
             >
               <option value="all">All Tables</option>
               <option value="free">Free</option>
@@ -235,7 +235,7 @@ export default function ServerView() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
         <div className="space-y-6">
           {/* Notification */}
           {showNotification && (

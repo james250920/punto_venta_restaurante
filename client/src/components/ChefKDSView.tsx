@@ -171,20 +171,20 @@ export default function ChefKDSView() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <div className="border-b border-border bg-white p-6 shadow-sm-soft">
-        <div className="flex items-center justify-between mb-4">
+      <div className="border-b border-border bg-white p-4 sm:p-6 shadow-sm-soft">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-lg bg-primary">
-              <ChefHat size={24} className="text-primary-foreground" />
+            <div className="p-2.5 sm:p-3 rounded-lg bg-primary">
+              <ChefHat size={22} className="text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">KDS Cocina</h1>
-              <p className="text-muted-foreground mt-1">Flujo de cocina: Entrantes → En Proceso → Listo</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">KDS Cocina</h1>
+              <p className="text-sm sm:text-base text-muted-foreground mt-1">Flujo de cocina: Entrantes → En Proceso → Listo</p>
             </div>
           </div>
           <button
             onClick={handleAddIncomingDemoOrder}
-            className="px-3 py-2 rounded-lg bg-secondary text-foreground border border-border hover:bg-muted transition-colors duration-200 text-sm font-medium flex items-center gap-2"
+            className="w-full sm:w-auto px-3 py-2 rounded-lg bg-secondary text-foreground border border-border hover:bg-muted transition-colors duration-200 text-sm font-medium flex items-center justify-center gap-2"
           >
             <PlusCircle size={16} />
             Simular pedido entrante
@@ -194,8 +194,8 @@ export default function ChefKDSView() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-6">
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Incoming */}
           <section className="bg-white rounded-lg border border-border p-4 shadow-sm-soft">
             <div className="flex items-center gap-2 mb-4">

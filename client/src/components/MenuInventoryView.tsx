@@ -129,22 +129,22 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <div className="border-b border-border bg-white p-6 shadow-sm-soft">
-        <div className="flex items-center justify-between mb-6">
+      <div className="border-b border-border bg-white p-4 sm:p-6 shadow-sm-soft">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Gestion de Menu</h1>
-            <p className="text-muted-foreground mt-1">Catalogo maestro, carta y publicacion QR</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Gestion de Menu</h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-1">Catalogo maestro, carta y publicacion QR</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
             <button
               onClick={() => setShowPricingPanel((prev) => !prev)}
-              className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border"
+              className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-muted transition-colors duration-200 text-sm font-medium border border-border w-full sm:w-auto"
             >
               Gestionar Menu de Hoy
             </button>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center gap-2 shadow-sm-soft"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity duration-200 text-sm font-medium flex items-center justify-center gap-2 shadow-sm-soft w-full sm:w-auto"
             >
               <Plus size={18} />
               Agregar Plato
@@ -201,7 +201,7 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
           </div>
         )}
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-4">
           <button
             onClick={() => setActiveMenuTab('catalogo')}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all duration-200 ${
@@ -237,8 +237,8 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
         </div>
 
         {/* Search and Filter Bar */}
-        <div className="flex gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-col xl:flex-row gap-3 xl:gap-4">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={18} />
             <input
               type="text"
@@ -248,7 +248,7 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
               className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-input transition-all duration-200"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setCategoryFilter('all')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
@@ -305,10 +305,10 @@ export default function MenuInventoryView({ menuItems, onMenuItemsChange }: Menu
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
         {activeMenuTab === 'catalogo' && (
-          <div className="bg-white rounded-lg border border-border overflow-hidden shadow-sm-soft animate-slideInUp">
-          <table className="w-full">
+          <div className="bg-white rounded-lg border border-border overflow-x-auto shadow-sm-soft animate-slideInUp">
+          <table className="w-full min-w-[920px]">
             <thead>
               <tr className="border-b border-border bg-secondary">
                 <th className="px-6 py-4 text-left text-xs font-semibold text-foreground">Imagen</th>

@@ -139,18 +139,18 @@ export default function CashierView() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background overflow-hidden">
-      <div className="border-b border-border bg-white p-6 shadow-sm-soft">
-        <div className="flex items-center justify-between mb-5">
+      <div className="border-b border-border bg-white p-4 sm:p-6 shadow-sm-soft">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-5">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-lg bg-primary">
-              <CircleDollarSign size={24} className="text-primary-foreground" />
+            <div className="p-2.5 sm:p-3 rounded-lg bg-primary">
+              <CircleDollarSign size={22} className="text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Modulo de Caja</h1>
-              <p className="text-muted-foreground mt-1">Controla cuentas por mesa y ventas de mostrador en un solo panel.</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Modulo de Caja</h1>
+              <p className="text-sm sm:text-base text-muted-foreground mt-1">Controla cuentas por mesa y ventas de mostrador en un solo panel.</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-border p-1 bg-secondary/50">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-1 bg-secondary/50 w-full xl:w-auto">
             <button
               onClick={() => setFilter('all')}
               className={`px-3 py-2 text-sm rounded-md transition-colors ${
@@ -180,7 +180,7 @@ export default function CashierView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <div className="p-3 bg-secondary rounded-lg border border-border">
             <p className="text-xs font-semibold text-muted-foreground mb-1">Cuentas pendientes</p>
             <p className="text-2xl font-bold text-foreground">{totals.pendingCount}</p>
@@ -200,7 +200,7 @@ export default function CashierView() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           {visibleBills.map((bill) => {
             const subtotal = getBillSubtotal(bill);
@@ -253,7 +253,7 @@ export default function CashierView() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
                   <div className="flex-1">
                     <label className="text-xs font-semibold text-muted-foreground mb-1 block">Metodo de pago</label>
                     <select
@@ -270,13 +270,13 @@ export default function CashierView() {
                   <button
                     disabled={!isPending}
                     onClick={() => handleMarkAsPaid(bill.id)}
-                    className="px-4 py-2 mt-5 rounded-md text-sm font-semibold bg-primary text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity flex items-center gap-2"
+                    className="px-4 py-2 sm:mt-5 rounded-md text-sm font-semibold bg-primary text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
                   >
                     <CreditCard size={16} />
                     Cobrar
                   </button>
                   <button
-                    className="px-3 py-2 mt-5 rounded-md text-sm font-medium border border-border hover:bg-secondary transition-colors"
+                    className="px-3 py-2 sm:mt-5 rounded-md text-sm font-medium border border-border hover:bg-secondary transition-colors"
                   >
                     <Receipt size={16} />
                   </button>

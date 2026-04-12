@@ -119,15 +119,15 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background overflow-hidden">
-      <div className="border-b border-border bg-gradient-to-br from-primary/10 to-white p-6 shadow-sm-soft">
+      <div className="border-b border-border bg-gradient-to-br from-primary/10 to-white p-4 sm:p-6 shadow-sm-soft">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
             <div className="rounded-full bg-primary/20 p-3">
               <Store size={26} className="text-primary" />
             </div>
             <div>
-              <h1 className="text-3xl font-extrabold text-foreground">Administrador de Mesas y QR</h1>
-              <p className="text-muted-foreground">Aqui el administrador crea mesas y genera su QR unico.</p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">Administrador de Mesas y QR</h1>
+              <p className="text-sm sm:text-base text-muted-foreground">Aqui el administrador crea mesas y genera su QR unico.</p>
             </div>
           </div>
           <div className="px-4 py-2 rounded-lg border border-primary/30 bg-primary/10 text-sm text-primary font-semibold">
@@ -135,7 +135,7 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
             <p className="text-xs font-semibold text-blue-700">Total mesas</p>
             <p className="text-2xl font-bold text-blue-900">{tables.length}</p>
@@ -165,9 +165,9 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
         )}
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <section className="xl:col-span-2 bg-white rounded-2xl border border-border p-5 shadow-sm-soft">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+          <section className="xl:col-span-2 bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-sm-soft">
             <div className="flex items-center gap-2 mb-4">
               <Users size={20} className="text-primary" />
               <h2 className="text-xl font-bold text-foreground">Mesas Registradas</h2>
@@ -209,7 +209,7 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-auto pr-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 max-h-[60vh] overflow-auto pr-1">
               {tables.map((table) => {
                 const isSelected = selectedTable?.id === table.id;
 
@@ -270,7 +270,7 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
             </div>
           </section>
 
-          <section className="bg-white rounded-2xl border border-border p-5 shadow-sm-soft flex flex-col">
+          <section className="bg-white rounded-2xl border border-border p-4 sm:p-5 shadow-sm-soft flex flex-col">
             <div className="mb-4">
               <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <QrCode size={18} className="text-primary" />
@@ -285,7 +285,7 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
                   <img
                     src={getQrImageUrl(selectedTable)}
                     alt={`QR ${selectedTable.name}`}
-                    className="w-48 h-48 rounded bg-white p-2 border border-border"
+                    className="w-40 h-40 sm:w-48 sm:h-48 rounded bg-white p-2 border border-border"
                   />
                   <a
                     href={getMenuUrl(selectedTable)}

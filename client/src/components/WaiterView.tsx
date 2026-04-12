@@ -254,26 +254,26 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <div className="border-b border-border bg-white p-6 shadow-sm-soft">
-        <div className="flex items-center justify-between mb-6">
+      <div className="border-b border-border bg-white p-4 sm:p-6 shadow-sm-soft">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-lg bg-primary">
-              <Users size={24} className="text-primary-foreground" />
+            <div className="p-2.5 sm:p-3 rounded-lg bg-primary">
+              <Users size={22} className="text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Vista Operativa de Mesero</h1>
-              <p className="text-muted-foreground mt-1">Toma pedidos, da seguimiento y entrega por mesa.</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Vista Operativa de Mesero</h1>
+              <p className="text-sm sm:text-base text-muted-foreground mt-1">Toma pedidos, da seguimiento y entrega por mesa.</p>
             </div>
           </div>
-          <div className="px-4 py-2 rounded-lg border border-primary/30 bg-primary/10 text-sm font-semibold text-primary">
+          <div className="w-full lg:w-auto px-4 py-2 rounded-lg border border-primary/30 bg-primary/10 text-xs sm:text-sm font-semibold text-primary">
             Alta de mesas disponible en Administrador de Mesas y QR
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto p-6">
-        <div className="space-y-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Notification */}
           {showNotification && (
             <div className="animate-slideInUp bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
@@ -301,7 +301,7 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
             )}
           </div>
 
-          <div className="bg-white rounded-lg border border-border p-6 shadow-sm-soft animate-slideInUp">
+          <div className="bg-white rounded-lg border border-border p-4 sm:p-6 shadow-sm-soft animate-slideInUp">
             <h2 className="text-lg font-bold text-foreground mb-4">Pedidos Listos para Entregar</h2>
 
             {tables.some((table) => table.orders.some((order) => order.status === 'ready')) ? (
@@ -312,8 +312,8 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
                     const readyOrders = table.orders.filter((order) => order.status === 'ready');
 
                     return (
-                      <div key={table.id} className="rounded-lg border border-border bg-secondary/50 p-4">
-                        <div className="flex items-center justify-between mb-2">
+                      <div key={table.id} className="rounded-lg border border-border bg-secondary/50 p-3 sm:p-4">
+                        <div className="flex items-center justify-between gap-2 mb-2">
                           <h3 className="font-semibold text-foreground">Mesa {table.number}</h3>
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700">
@@ -330,11 +330,11 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
                             </button>
                           </div>
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           {readyOrders.map((order) => (
-                            <div key={order.id} className="flex items-center justify-between text-sm">
-                              <span className="text-foreground">{order.quantity}x {order.name}</span>
-                              <span className="font-medium text-foreground">S/. {(order.price * order.quantity).toFixed(2)}</span>
+                            <div key={order.id} className="flex items-center justify-between gap-3 text-sm">
+                              <span className="text-foreground break-words">{order.quantity}x {order.name}</span>
+                              <span className="font-medium text-foreground whitespace-nowrap">S/. {(order.price * order.quantity).toFixed(2)}</span>
                             </div>
                           ))}
                         </div>
