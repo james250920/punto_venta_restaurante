@@ -118,7 +118,7 @@ export default function QRMenusView({ menuItems }: QRMenusViewProps) {
   };
 
   return (
-    <div className="flex-1 ml-60 h-screen flex flex-col bg-background overflow-hidden">
+    <div className="min-h-screen flex flex-col bg-background overflow-hidden">
       <div className="border-b border-border bg-gradient-to-br from-primary/10 to-white p-6 shadow-sm-soft">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">

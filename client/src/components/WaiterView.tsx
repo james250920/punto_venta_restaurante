@@ -252,7 +252,7 @@ export default function WaiterView({ menuItems }: WaiterViewProps) {
   };
 
   return (
-    <div className="flex-1 ml-60 h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <div className="border-b border-border bg-white p-6 shadow-sm-soft">
         <div className="flex items-center justify-between mb-6">

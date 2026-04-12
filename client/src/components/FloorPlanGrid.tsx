@@ -101,7 +101,7 @@ export default function FloorPlanGrid({
 
   return (
     <div
-      className="grid grid-cols-4 gap-6 auto-rows-max p-8 bg-white rounded-lg border border-border shadow-sm-soft"
+      className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6 auto-rows-max p-4 sm:p-6 lg:p-8 bg-white rounded-lg border border-border shadow-sm-soft"
       onDragOver={draggable ? handleDragOver : undefined}
     >
       {tables.map((table, idx) => (

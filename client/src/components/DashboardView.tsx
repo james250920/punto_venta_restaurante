@@ -41,7 +41,7 @@ export default function DashboardView() {
   ];
 
   return (
-    <div className="flex-1 ml-60 h-screen flex flex-col bg-background overflow-y-auto">
+    <div className="min-h-screen flex flex-col bg-background overflow-y-auto">
       {/* Header */}
       <div className="p-6 border-b border-border bg-white">
         <h1 className="text-3xl font-bold text-foreground">Panel General</h1>

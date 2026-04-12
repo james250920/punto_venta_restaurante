@@ -20,7 +20,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-60 bg-sidebar border-r border-sidebar-border flex flex-col shadow-md-soft">
+    <aside className="fixed left-0 top-0 z-30 hidden h-screen w-60 bg-sidebar border-r border-sidebar-border md:flex flex-col shadow-md-soft">
       {/* Header */}
       <div className="p-6 border-b border-sidebar-border">
         <div className="flex items-center gap-2 mb-4">
